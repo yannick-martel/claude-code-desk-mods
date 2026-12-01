@@ -18,7 +18,12 @@ let t: T = makeT('en')
 // Every session id this process has used: a /clear gives a new id, and the edits made before it are still ours.
 const mine = new Set<string>()
 
-const norm = (path: string) => path.replace(/\\/g, '/').toLowerCase()
+// Windows paths (drive letter or backslashes) are case-insensitive; on Linux and macOS two names that differ by case are two files.
+const norm = (path: string) => {
+  const isWindows = /^[a-zA-Z]:/.test(path) || path.includes(String.fromCharCode(92))
+  const slashed = path.split(String.fromCharCode(92)).join('/')
+  return isWindows ? slashed.toLowerCase() : slashed
+}
 
 // Short stable key; the path itself is stored in the value and compared, so a hash clash cannot raise a false alarm.
 export function keyOf(path: string): string {

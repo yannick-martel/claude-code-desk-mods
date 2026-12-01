@@ -23,7 +23,7 @@ const run = (command: 'keepwarm' | 'cache-tax', args: string): CommandRunInput =
 const prompt = (text: string): PromptSubmitInput => ({ text, wait: false, origin: { kind: 'composer' } })
 
 const bandProps: RenderPropsOf['AbovePrompt'] = {
-  hasSurvey: false, isWorking: false, maxRows: 10, bodyColumns: 75,
+  hasSurvey: false, isWorking: false, isCollapsed: false, maxRows: 10, bodyColumns: 75,
   scroll: { offset: 0, bodyRows: 10 }, view: {},
 }
 

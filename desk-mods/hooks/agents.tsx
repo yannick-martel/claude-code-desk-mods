@@ -70,9 +70,9 @@ const bar = (used: number, size: number | undefined, width = 12) => {
 }
 
 let timer: { cancel: () => void } | null = null
-let gen = 0                       // une seule chaine de ticks vivante
-const seenLive = new Set<string>()          // ids vus vivants par ce tick
-const endedAt = new Map<string, number>()  // AgentInfo n'a pas de fin: on note quand on l'a vu finir
+let gen = 0                       // only one chain of ticks stays alive
+const seenLive = new Set<string>()          // ids this tick has seen alive
+const endedAt = new Map<string, number>()  // AgentInfo has no end time: note when we saw it end
 let signature = ''
 let opened = false
 
@@ -115,7 +115,7 @@ export async function startAgents($: EngineInterface) {
         opened = true
         void $.ui.open({ id: PANE, title: 'Agents' })
       }
-    } catch { /* un tick rate se refait au suivant */ }
+    } catch { /* a failed tick is retried at the next one */ }
     if (myGen === gen) timer = $.clock.after(live ? TICK_MS : IDLE_TICK_MS, tick)
   }
   timer = $.clock.after(TICK_MS, tick)

@@ -26,6 +26,7 @@ function world(on: On, opts: { store: Map<string, unknown>; sid?: () => string; 
     if (call.tool === 'AskUserQuestion' && call.questions?.[0]) {
       const question = call.questions[0].question
       asked.push(question)
+      if (opts.choice === 'DISMISS') return { deny: 'dismissed' } as never
       return { result: { questions: call.questions, answers: { [question]: opts.choice ?? 'Continue' } } } as never
     }
     return (opts.editResult ?? { result: {} }) as never
@@ -119,4 +120,40 @@ test('a failed notebook edit is not recorded', async ($, on) => {
   world(on, { store, editResult: { isError: true, result: 'cell not found', text: 'cell not found' } })
   await $.tool.call({ tool: 'NotebookEdit', notebook_path: NOTEBOOK, new_source: 'x' } as never)
   expect(store.has(keyOf(NOTEBOOK))).toBe(false)
+})
+
+test('a dismissed dialog counts as no: the edit is denied', async ($, on) => {
+  const store = new Map<string, unknown>()
+  seed(store, FILE, 'OTHER', 5)
+  const w = world(on, { store, choice: 'DISMISS' })
+  const out = await $.tool.call({ tool: 'Edit', file_path: FILE, old_string: 'a', new_string: 'b' })
+  expect(w.asked.length).toBe(1)
+  expect(JSON.stringify(out)).toContain('Edit cancelled')
+})
+
+test('the 30 minute window: 10 minutes asks, exactly 30 does not', async ($, on) => {
+  const store = new Map<string, unknown>()
+  seed(store, FILE, 'OTHER', 10)
+  const w = world(on, { store, choice: 'Continue' })
+  await $.tool.call({ tool: 'Edit', file_path: FILE, old_string: 'a', new_string: 'b' })
+  expect(w.asked.length).toBe(1)
+  seed(store, FILE, 'OTHER', 30)
+  await $.tool.call({ tool: 'Edit', file_path: FILE, old_string: 'a', new_string: 'b' })
+  expect(w.asked.length).toBe(1)
+})
+
+test('a failed Write is not recorded either', async ($, on) => {
+  const store = new Map<string, unknown>()
+  world(on, { store, editResult: { isError: true, result: 'denied', text: 'denied' } })
+  await $.tool.call({ tool: 'Write', file_path: FILE, content: 'x' })
+  expect(store.has(keyOf(FILE))).toBe(false)
+})
+
+test('on a case-sensitive system two names that differ by case are two files', async ($, on) => {
+  expect(keyOf('/home/u/src/App.ts')).not.toBe(keyOf('/home/u/src/app.ts'))
+  const store = new Map<string, unknown>()
+  store.set(keyOf('/home/u/src/App.ts'), { sid: 'OTHER', at: NOW - 5 * MIN, path: '/home/u/src/App.ts' })
+  const w = world(on, { store, choice: 'Cancel' })
+  await $.tool.call({ tool: 'Edit', file_path: '/home/u/src/app.ts', old_string: 'a', new_string: 'b' })
+  expect(w.asked.length).toBe(0)
 })
