@@ -1,6 +1,6 @@
 {
   "name": "desk-mods",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Three mods for heavy Claude Code users: a cache guard that warns before a cold, expensive send (plus keepwarm and /handoff), a live subagent panel, and a collision guard between parallel sessions. English first, French second.",
   "author": { "name": "Yannick Martel" },
   "license": "MIT",

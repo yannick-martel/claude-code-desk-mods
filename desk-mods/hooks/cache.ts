@@ -380,6 +380,14 @@ export async function startCache($: EngineInterface) {
 
 }
 
+const HANDOFF_MAX_TOKENS = 16000
+const HANDOFF_MESSAGES = 200
+const HANDOFF_MSG_CHARS = 2500
+const HANDOFF_CHARS = 150000
+const HANDOFF_HEAD_ROWS = 2
+const HANDOFF_HEAD_CHARS = 5000
+const HANDOFF_MIN_CHARS = 600
+
 export const registerCache = (on: Parameters<Register>[0], options: Options) => {
   lang = pickLang(options?.language)
   t = makeT(lang)
@@ -501,23 +509,67 @@ export const registerCache = (on: Parameters<Register>[0], options: Options) => 
     if ('deny' in msgs) return { text: t('ho.unreadable', { why: String(msgs.deny) }) }
     const NL = String.fromCharCode(10)
     const who = t('ho.user')
-    const rows = msgs
-      .filter(m => String(m.text ?? '').trim())
-      .slice(-80)
-      .map(m => `${m.role === 'user' ? who : 'Claude'}: ${String(m.text ?? '').slice(0, m.role === 'user' ? 800 : 500)}`)
-    if (!rows.length) return { text: t('ho.empty') }
-    let digest = rows.join(NL + NL)
-    if (digest.length > 60000) digest = digest.slice(digest.length - 60000)
+    const flat = (x: unknown) => String(x ?? '').replace(/\s+/g, ' ').trim()
+    // Cuts never split a UTF-16 pair: a lone half would make the request invalid.
+    const isHigh = (c: number) => c >= 0xd800 && c <= 0xdbff
+    const isLow = (c: number) => c >= 0xdc00 && c <= 0xdfff
+    const cutHead = (x: string, n: number) => (x.length <= n ? x : x.slice(0, n - (isHigh(x.charCodeAt(n - 1)) ? 1 : 0)))
+    const cutTail = (x: string, n: number) => (x.length <= n ? x : x.slice(x.length - n + (isLow(x.charCodeAt(x.length - n)) ? 1 : 0)))
+    const clip = (x: string, n: number) => (x.length > n ? cutHead(x, n) + '…' : x)
+    const safeJson = (x: unknown) => { try { return JSON.stringify(x) ?? '' } catch { return '' } }
+    // One transcript message becomes its text plus one line per tool call: the tool, its argument, the start of its result.
+    const rowOf = (m: (typeof msgs)[number]): string => {
+      const parts: string[] = []
+      const text = String(m.text ?? '').trim()
+      if (text) parts.push(`${m.role === 'user' ? who : 'Claude'}: ${cutHead(text, HANDOFF_MSG_CHARS)}`)
+      for (const u of m.toolUses ?? []) {
+        if (!u) continue
+        const input = (u.input ?? {}) as Record<string, unknown>
+        const arg = input.command ?? input.file_path ?? input.pattern ?? input.path ?? input.url ?? input.description ?? input.prompt ?? safeJson(input)
+        parts.push(`[${u.tool}] ${clip(flat(arg), 200)} -> ${u.isError ? 'ERROR ' : ''}${clip(flat(u.text), 300)}`)
+      }
+      return parts.join(NL)
+    }
+    const all = msgs.map(rowOf).filter(Boolean)
+    if (!all.length) return { text: t('ho.empty') }
+    const win = all.slice(-HANDOFF_MESSAGES)
+    const dropped = all.length - win.length
+    let digest = win.join(NL + NL)
+    const charCut = digest.length > HANDOFF_CHARS
+    if (charCut) digest = cutTail(digest, HANDOFF_CHARS)
+    // A long session loses its beginning, which is where the goal is: keep the first rows, bounded, and mark the gap.
+    // Decided by counts, never by comparing text: two rows can be identical.
+    if (dropped > 0 || charCut) {
+      // Rows the cut left whole are already in the digest; only the rows before the cut come back, never twice.
+      let keep = Math.min(HANDOFF_HEAD_ROWS, dropped)
+      if (dropped === 0) {
+        const cutAt = win.join(NL + NL).length - digest.length
+        let off = 0
+        let whole = 0
+        for (const row of win) {
+          if (off + row.length > cutAt) break
+          off += row.length + 2
+          whole++
+        }
+        keep = Math.min(HANDOFF_HEAD_ROWS, whole)
+      }
+      const headRows = all.slice(0, keep).map(r => cutHead(r, HANDOFF_HEAD_CHARS))
+      digest = [...headRows, '[…]', digest].join(NL + NL)
+    }
     let r
     try {
-      r = await $.model.complete({ model: 'haiku', maxTokens: 1500, prompt: t('ho.prompt') + NL + NL + digest })
+      r = await $.model.complete({ model: 'haiku', maxTokens: HANDOFF_MAX_TOKENS, prompt: t('ho.prompt') + NL + NL + digest })
     } catch (err) {
       return { text: t('ho.refused', { why: err instanceof Error ? err.message : String(err) }) }
     }
     if (!r.isAnswered) return { text: t('ho.none', { why: r.reason }) }
     const copied = await $.ui.copy({ text: r.text })
     const head = copied.isCopied ? t('ho.copied') : t('ho.noClip', { why: copied.reason })
-    return { text: head + t('ho.next') + (copied.isCopied ? '' : NL + NL + r.text) }
+    // A reply that hit the cap, or came back far too short, is flagged instead of passed off as a good note.
+    const warn = r.usage.output_tokens >= HANDOFF_MAX_TOKENS * 0.98 ? t('ho.cut', { n: r.usage.output_tokens, max: HANDOFF_MAX_TOKENS })
+      : r.text.trim().length < HANDOFF_MIN_CHARS ? t('ho.short', { n: r.text.trim().length })
+      : ''
+    return { text: head + t('ho.next') + (warn ? NL + warn : '') + (copied.isCopied ? '' : NL + NL + r.text) }
   })
 
   // The message that pays. Only its first character is read.

@@ -9,7 +9,7 @@ Français : [README.fr.md](README.fr.md)
 **Cache guard** (built on cache-tax by Karan Bansal)
 - Before a message that would re-write a cold prompt cache of 50,000 tokens or more, it stops once and shows the price. Send it again and it goes through. A smaller cold context goes through without a stop. `/cache-tax guard warn` makes it show the price and send at once instead; `/cache-tax guard refuse` brings the stop back.
 - `/keepwarm` sends a small ping after 50 idle minutes so the cache stays read, not re-written. It stops by itself when its window ends, when a ping fails, or when a ping finds the cache already gone.
-- `/handoff` asks Haiku for a resume note (goal, state, decisions, what is verified and what is not, files, open questions, next step) and copies it. Run `/clear`, paste, and you start fresh for a few cents instead of re-writing the whole context.
+- `/handoff` asks Haiku for a resume note (goal, state, decisions, what is verified and what is not, files, open questions, next step) and copies it to the clipboard. Open a new session (or run `/clear`), paste, and you start fresh for a small cost instead of re-writing the whole context.
 - A band above the prompt: cache state, keepwarm timer, input, cache-read and output tokens for the main thread, session cost, price of the next turn, and your 5-hour limit when your plan reports one.
 
 **Agent panel**
@@ -38,7 +38,7 @@ Do not install it next to the cache-tax mod: both would guard the same send and 
 
 - Keepwarm pings use your model and your tokens, and it has no spending cap: it pings every 50 idle minutes until its window ends. `/keepwarm` opens a 6-hour window; `/keepwarm 90m` sets your own. Pick a window that matches when you expect to be back. `/keepwarm off` stops it.
 - Keepwarm also arms itself for 3 hours when you pay a cold send anyway, so you do not pay for the same cache twice. `/keepwarm always` arms a 6-hour window at the start of every session.
-- `/handoff` sends up to about 60,000 characters of your recent conversation to Haiku, through your own session. Nothing is sent anywhere else.
+- `/handoff` sends up to about 160,000 characters of your recent conversation (the earliest messages available, your recent messages, and your tool calls with their arguments and the start of their results) to Haiku, through your own session. Nothing is sent anywhere else.
 - The mods make no network calls of their own and start no processes.
 - The collision guard keeps a file path, a session id and a time in the plugin's store. Entries older than a day are dropped. File contents are never stored.
 

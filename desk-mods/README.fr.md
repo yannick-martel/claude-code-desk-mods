@@ -9,7 +9,7 @@ English: [README.md](README.md)
 **Garde-fou du cache** (bâti sur cache-tax, de Karan Bansal)
 - Avant un message qui réécrirait un cache de prompt froid de 50 000 jetons ou plus, il retient le message une fois et affiche le prix. Renvoie-le et il passe. Un contexte froid plus petit passe directement. `/cache-tax guard warn` affiche plutôt le prix et envoie tout de suite ; `/cache-tax guard refuse` rétablit la retenue.
 - `/keepwarm` envoie un petit ping après 50 minutes d'inactivité pour que le cache reste en lecture, pas en réécriture. Il s'arrête tout seul à la fin de sa fenêtre, si un ping échoue, ou si un ping trouve le cache déjà disparu.
-- `/handoff` demande à Haiku une note de reprise (objectif, état, décisions, ce qui est vérifié et ce qui ne l'est pas, fichiers, questions ouvertes, prochaine étape) et la copie. Fais `/clear`, colle, et tu repars à neuf pour quelques cents au lieu de réécrire tout le contexte.
+- `/handoff` demande à Haiku une note de reprise (objectif, état, décisions, ce qui est vérifié et ce qui ne l'est pas, fichiers, questions ouvertes, prochaine étape) et la copie dans le presse-papiers. Ouvre une nouvelle session (ou fais `/clear`), colle, et tu repars à neuf à faible coût au lieu de réécrire tout le contexte.
 - Une bande au-dessus du prompt : état du cache, minuterie keepwarm, jetons en entrée, lus dans le cache et en sortie pour le fil principal, coût de la session, prix du prochain tour, et ta limite de 5 heures quand ton forfait en fournit une.
 
 **Panneau des agents**
@@ -38,7 +38,7 @@ Ne l'installe pas à côté du mod cache-tax : les deux surveilleraient le même
 
 - Les pings keepwarm utilisent ton modèle et tes jetons, et il n'a aucun plafond de dépense : il ping toutes les 50 minutes d'inactivité jusqu'à la fin de sa fenêtre. `/keepwarm` ouvre une fenêtre de 6 heures ; `/keepwarm 90m` te laisse choisir la durée. Choisis une fenêtre qui couvre le moment où tu comptes revenir. `/keepwarm off` l'arrête.
 - Keepwarm s'arme aussi tout seul pour 3 heures quand tu paies malgré tout un envoi à froid, pour ne pas payer deux fois le même cache. `/keepwarm always` arme une fenêtre de 6 heures au début de chaque session.
-- `/handoff` envoie jusqu'à environ 60 000 caractères de ta conversation récente à Haiku, par ta propre session. Rien n'est envoyé ailleurs.
+- `/handoff` envoie jusqu'à environ 160 000 caractères de ta conversation récente (les plus anciens messages disponibles, tes messages récents, et tes appels d'outils avec leurs arguments et le début de leurs résultats) à Haiku, par ta propre session. Rien n'est envoyé ailleurs.
 - Les mods ne font eux-mêmes aucun appel réseau et ne lancent aucun processus.
 - Le garde-collision conserve un chemin de fichier, un identifiant de session et une heure dans le stockage du plugin. Les entrées de plus d'un jour sont supprimées. Le contenu des fichiers n'est jamais conservé.
 
