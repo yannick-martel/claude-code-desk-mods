@@ -1,0 +1,11 @@
+{
+  "name": "desk-mods",
+  "owner": { "name": "Yannick Martel" },
+  "plugins": [
+    {
+      "name": "desk-mods",
+      "source": "./desk-mods",
+      "description": "Cache guard with keepwarm and /handoff, a live subagent panel, and a collision guard between parallel sessions. English first, French second."
+    }
+  ]
+}

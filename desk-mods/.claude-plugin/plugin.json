@@ -1,0 +1,17 @@
+{
+  "name": "desk-mods",
+  "version": "0.1.0",
+  "description": "Three mods for heavy Claude Code users: a cache guard that warns before a cold, expensive send (plus keepwarm and /handoff), a live subagent panel, and a collision guard between parallel sessions. English first, French second.",
+  "author": { "name": "Yannick Martel" },
+  "license": "MIT",
+  "engines": { "claude-code": ">=2.1.330" },
+  "userConfig": {
+    "language": {
+      "type": "string",
+      "title": "Language",
+      "description": "Language of messages and the status band: en or fr.",
+      "default": "en",
+      "options": ["en", "fr"]
+    }
+  }
+}

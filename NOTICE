@@ -1,0 +1,30 @@
+desk-mods
+Copyright (c) 2026 Yannick Martel, MIT License (see LICENSE).
+
+hooks/cache.ts is a modified copy of cache-tax 2.2.1 by Karan Bansal
+(https://github.com/karanb192/cache-tax, MIT). The original copyright and
+license notice in LICENSE is kept. Changes from cache-tax 2.2.1:
+- a permanent band above the prompt (token counters, session cost, your
+  5-hour limit, price of the next turn, a line for running agents), drawn on
+  every surface that has the slot; the status icon is removed and the plain-text status fallback
+  is no longer used;
+- the band redraws every minute and after every turn;
+- the /handoff command;
+- a warning when another plugin already provides /keepwarm;
+- messages read from an English/French table, durations and amounts written in
+  the reader's format (days as "j" in French), and the guard's refusal and resume
+  texts point to /handoff;
+- the module's state moves out of the register closure to module level, and the
+  session start work is a function (startCache) called by register.tsx, because
+  the engine allows one unmatched session.start hook per module.
+The guard, the ping, and the keepwarm window logic are unchanged.
+
+hooks/i18n.ts holds the message table. Most English texts for the cache guard
+and keepwarm are cache-tax's own messages, some reworded; the French texts and
+the other entries are original.
+
+hooks/agents.tsx, hooks/collision.ts, hooks/register.tsx and hooks/shared.ts
+are original code. The idea of /handoff follows Cache Keeper in
+nateherkai/claude-code-mods (MIT); the idea of a live subagent panel follows
+the mods described in an article by Stephen Smith. No code was copied from
+either.
